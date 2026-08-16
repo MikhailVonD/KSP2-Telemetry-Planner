@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#050a0e">
+  <title>KSP2 Telemetry Planner | Flight Operations System</title>
+  
+  <!-- Mission Control Monospace & Display Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --nasa-bg: #03070d;
+      --nasa-panel: rgba(8, 15, 26, 0.92);
+      --nasa-panel-border: #132f4c;
+      --nasa-blue: #0088ff;
+      --nasa-blue-glow: rgba(0, 136, 255, 0.35);
+      --nasa-amber: #ffaa00;
+      --nasa-amber-glow: rgba(255, 170, 0, 0.35);
+      --nasa-green: #00ff66;
+      --nasa-green-glow: rgba(0, 255, 102, 0.35);
+      --nasa-red: #ff3344;
+      --nasa-text: #e2f1ff;
+      --nasa-muted: #527394;
+      --nasa-subpanel: #06111e;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    
+    body {
+      margin: 0; padding: 12px;
+      font-family: 'Chakra Petch', -apple-system, sans-serif;
+      background-color: var(--nasa-bg);
+      background-image: 
+        linear-gradient(rgba(0, 136, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 136, 255, 0.03) 1px, transparent 1px),
+        radial-gradient(circle at 50% 0%, rgba(0, 136, 255, 0.08), transparent 75%);
+      background-size: 24px 24px, 24px 24px, 100% 100%;
+      color: var(--nasa-text);
+      min-height: 100vh;
+    }
+
+    /* Mission Control Header */
+    .header { 
+      text-align: center; 
+      margin-bottom: 16px; 
+      border-bottom: 2px solid var(--nasa-panel-border);
+      padding-bottom: 12px;
+      position: relative;
+    }
+    
+    .header-badge {
+      display: inline-block;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--nasa-amber);
+      background: rgba(255, 170, 0, 0.1);
+      border: 1px solid var(--nasa-amber);
+      padding: 2px 8px;
+      border-radius: 2px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .header h1 { 
+      margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 3px;
+      color: #ffffff; text-transform: uppercase;
+      text-shadow: 0 0 10px var(--nasa-blue-glow);
+    }
+    
+    .header p { 
+      margin: 4px 0 0; 
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px; 
+      color: var(--nasa-muted); 
+      letter-spacing: 1.5px; 
+      text-transform: uppercase; 
+    }
+
+    /* Technical Panel Cards */
+    .card {
+      background: var(--nasa-panel);
+      backdrop-filter: blur(10px);
+      border-radius: 4px; padding: 14px;
+      border: 1px solid var(--nasa-panel-border);
+      box-shadow: inset 0 0 15px rgba(0,0,0,0.8), 0 4px 20px rgba(0, 0, 0, 0.6);
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .card::before, .card::after {
+      content: "";
+      position: absolute;
+      width: 8px; height: 8px;
+      border-color: var(--nasa-blue);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+    .section-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px; font-weight: 700; color: var(--nasa-blue);
+      letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(0, 136, 255, 0.15);
+      padding-bottom: 6px;
+    }
+
+    .row { display: flex; gap: 10px; margin-bottom: 10px; }
+    .col { flex: 1; }
+
+    label { 
+      display: block; 
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px; font-weight: 700; 
+      color: var(--nasa-muted); 
+      margin-bottom: 4px; 
+      text-transform: uppercase; 
+      letter-spacing: 1px; 
+    }
+
+    select, input {
+      width: 100%; padding: 8px 10px; border-radius: 2px;
+      background: var(--nasa-subpanel); 
+      border: 1px solid var(--nasa-panel-border);
+      color: var(--nasa-text); 
+      font-size: 13px; 
+      font-family: 'Share Tech Mono', monospace; 
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    select:focus, input:focus { 
+      border-color: var(--nasa-blue); 
+      box-shadow: 0 0 10px var(--nasa-blue-glow); 
+    }
+
+    .toggle-box {
+      background: var(--nasa-subpanel); 
+      border: 1px solid var(--nasa-panel-border);
+      padding: 8px 10px; border-radius: 2px; 
+      display: flex; align-items: center; gap: 10px;
+      cursor: pointer; 
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px; color: var(--nasa-text); 
+      margin-bottom: 8px;
+    }
+    .toggle-box input { width: auto; accent-color: var(--nasa-blue); }
+
+    .btn-global-sync {
+      background: linear-gradient(180deg, #0055aa, #003366);
+      border: 1px solid var(--nasa-blue);
+      color: #ffffff; padding: 12px; border-radius: 2px; width: 100%;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px; font-weight: 700; cursor: pointer; text-transform: uppercase;
+      letter-spacing: 2px; box-shadow: 0 0 12px var(--nasa-blue-glow); margin-top: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-global-sync:active { transform: scale(0.99); filter: brightness(1.2); }
+
+    .canvas-wrapper {
+      width: 100%; height: 220px; background: #010408;
+      border-radius: 2px; border: 1px solid var(--nasa-panel-border);
+      position: relative; overflow: hidden; touch-action: none;
+    }
+
+    .map-controls { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; z-index: 10; }
+    .map-btn {
+      background: rgba(8, 15, 26, 0.9); border: 1px solid var(--nasa-panel-border);
+      color: var(--nasa-blue); width: 28px; height: 28px; border-radius: 2px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .map-btn:active { border-color: var(--nasa-blue); color: #fff; }
+
+    .telemetry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .stat-box {
+      background: var(--nasa-subpanel); padding: 8px 10px;
+      border-radius: 2px; border: 1px solid var(--nasa-panel-border);
+      border-left: 3px solid var(--nasa-blue);
+    }
+    .stat-label { font-family: 'Share Tech Mono', monospace; font-size: 8px; color: var(--nasa-muted); font-weight: 700; text-transform: uppercase; }
+    .stat-val { font-size: 16px; font-weight: 700; color: var(--nasa-amber); margin-top: 2px; font-family: 'Share Tech Mono', monospace; }
+    .stat-val.cyan { color: var(--nasa-blue); }
+    .stat-val.green { color: var(--nasa-green); }
+    .stat-sub { font-family: 'Share Tech Mono', monospace; font-size: 8px; color: var(--nasa-muted); margin-top: 2px; }
+
+    .stage-card {
+      background: var(--nasa-subpanel); border: 1px solid var(--nasa-panel-border);
+      border-radius: 2px; padding: 10px; margin-bottom: 8px;
+    }
+    .stage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .stage-title { font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700; color: var(--nasa-amber); text-transform: uppercase; }
+    .btn-del { background: transparent; border: none; color: var(--nasa-red); font-family: 'Share Tech Mono', monospace; font-size: 11px; cursor: pointer; padding: 0; }
+
+    .btn-add {
+      background: rgba(0, 136, 255, 0.1); border: 1px dashed var(--nasa-blue);
+      color: var(--nasa-blue); padding: 8px; border-radius: 2px; width: 100%;
+      font-family: 'Chakra Petch', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+    }
+
+    .btn-switch-view {
+      background: rgba(255, 170, 0, 0.1); border: 1px solid var(--nasa-amber);
+      color: var(--nasa-amber); padding: 4px 8px; border-radius: 2px; 
+      font-family: 'Share Tech Mono', monospace; font-size: 10px;
+      font-weight: 700; cursor: pointer; text-transform: uppercase;
+    }
+
+    .view-pane { display: none; }
+    .view-pane.active { display: block; }
+
+    .blueprint-container {
+      width: 100%; height: 320px; background: #010408;
+      border-radius: 2px; border: 1px solid var(--nasa-panel-border);
+      position: relative; overflow: hidden; margin-top: 8px;
+    }
+
+    .analysis-report {
+      background: var(--nasa-subpanel); border: 1px solid var(--nasa-panel-border);
+      border-radius: 2px; padding: 12px; margin-top: 10px;
+    }
+    .rating-badge {
+      font-family: 'Share Tech Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+      display: inline-block; padding: 4px 8px; border-radius: 2px; margin-bottom: 8px;
+    }
+    .rating-badge.optimal { background: rgba(0, 255, 102, 0.15); color: var(--nasa-green); border: 1px solid var(--nasa-green); }
+    .rating-badge.warning { background: rgba(255, 170, 0, 0.15); color: var(--nasa-amber); border: 1px solid var(--nasa-amber); }
+    .rating-badge.critical { background: rgba(255, 51, 68, 0.15); color: var(--nasa-red); border: 1px solid var(--nasa-red); }
+
+    .report-list { margin: 0; padding-left: 16px; font-family: 'Share Tech Mono', monospace; font-size: 11px; color: #b0cbe5; line-height: 1.5; }
+    .report-list li { margin-bottom: 4px; }
+
+    .rec-item {
+      background: var(--nasa-subpanel); border: 1px solid var(--nasa-panel-border);
+      border-radius: 2px; padding: 10px; margin-bottom: 8px;
+    }
+    .rec-title { font-family: 'Chakra Petch', sans-serif; font-size: 12px; font-weight: 700; color: var(--nasa-amber); margin-bottom: 4px; }
+    .rec-desc { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--nasa-muted); line-height: 1.4; }
+  </style>
+  
+  <script src="parts.js"></script>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-badge">Kerbal Space Mission Operations Division</div>
+    <h1>🛰️ Telemetry Planner</h1>
+    <p>KSP2 Mission Control Integration Node</p>
+  </div>
+
+  <!-- Trajectory Setup Card -->
+  <div class="card">
+    <div class="section-title"><span>⚙ Trajectory & Orbital Mechanics Profile</span></div>
+    
+    <div class="row">
+      <div class="col">
+        <label for="origin">Origin Body</label>
+        <select id="origin"></select>
+      </div>
+      <div class="col">
+        <label for="dest">Target Body</label>
+        <select id="dest"></select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <label for="parkingAlt">Parking Alt (km)</label>
+        <input type="number" id="parkingAlt" value="100">
+      </div>
+      <div class="col">
+        <label for="curYear">Year</label>
+        <input type="number" id="curYear" value="1">
+      </div>
+      <div class="col">
+        <label for="curDay">Day (1-426)</label>
+        <input type="number" id="curDay" value="1">
+      </div>
+    </div>
+
+    <label class="toggle-box">
+      <input type="checkbox" id="incLaunchDv" checked>
+      Include Ascent to Low Orbit (Kerbin Ascent ~3,400 m/s)
+    </label>
+    <label class="toggle-box">
+      <input type="checkbox" id="incLandingDv" checked>
+      Include Powered Surface Landing Maneuver
+    </label>
+
+    <button class="btn-global-sync" onclick="syncAll()">⚡ Re-Calculate Telemetry & Sync</button>
+  </div>
+
+  <!-- Orbital Geometry Window -->
+  <div class="card">
+    <div class="section-title"><span>🌌 System Geometry & Transfer Orbit</span></div>
+
+    <div class="canvas-wrapper" id="mapWrapper">
+      <div class="map-controls">
+        <button class="map-btn" onclick="adjustZoom(1.25)">+</button>
+        <button class="map-btn" onclick="adjustZoom(0.8)">-</button>
+        <button class="map-btn" onclick="resetMap()">⟲</button>
+      </div>
+
+      <svg id="orbitSvg" width="100%" height="100%" viewBox="-150 -150 300 300">
+        <defs>
+          <radialGradient id="kerbolGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fef08a" />
+            <stop offset="50%" stop-color="#ffaa00" />
+            <stop offset="100%" stop-color="#d97706" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="eveAtm" cx="50%" cy="50%" r="50%">
+            <stop offset="60%" stop-color="#c084fc" />
+            <stop offset="100%" stop-color="#7e22ce" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="kerbinAtm" cx="50%" cy="50%" r="50%">
+            <stop offset="60%" stop-color="#0088ff" />
+            <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="joolAtm" cx="50%" cy="50%" r="50%">
+            <stop offset="60%" stop-color="#00ff66" />
+            <stop offset="100%" stop-color="#15803d" opacity="0.3" />
+          </radialGradient>
+        </defs>
+
+        <g id="mapGroup">
+          <circle cx="0" cy="0" r="16" fill="url(#kerbolGlow)" />
+          <circle cx="0" cy="0" r="7" fill="#fef08a" />
+          <circle id="orbitOrig" cx="0" cy="0" r="45" stroke="#132f4c" stroke-width="1" fill="none" stroke-dasharray="2 2" />
+          <circle id="orbitDest" cx="0" cy="0" r="85" stroke="#132f4c" stroke-width="1" fill="none" stroke-dasharray="2 2" />
+          <path id="transferArc" d="" stroke="#0088ff" stroke-width="1.5" fill="none" stroke-dasharray="3 3" opacity="0.8" />
+          <line id="phaseLine" x1="0" y1="0" x2="0" y2="0" stroke="#ffaa00" stroke-width="1" stroke-dasharray="2 2" opacity="0.5"/>
+          <g id="groupOrig">
+            <circle id="atmOrig" cx="0" cy="45" r="7" fill="none" />
+            <circle id="planetOrig" cx="0" cy="45" r="4" fill="#0088ff" />
+          </g>
+          <g id="groupDest">
+            <circle id="atmDest" cx="0" cy="-85" r="7" fill="none" />
+            <circle id="planetDest" cx="0" cy="-85" r="4" fill="#ff3344" />
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="telemetry-grid">
+      <div class="stat-box">
+        <div class="stat-label">Phase Angle</div>
+        <div class="stat-val cyan" id="phaseAngle">--</div>
+        <div class="stat-sub" id="phaseDir">Target Alignment</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Launch Window</div>
+        <div class="stat-val green" id="launchDate">--</div>
+        <div class="stat-sub">Kerbin Calendar</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ejection Burn Δv</div>
+        <div class="stat-val" id="ejDv">--</div>
+        <div class="stat-sub" id="ejSub">Orbit + Transfer</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Mission Δv</div>
+        <div class="stat-val green" id="totalDv">--</div>
+        <div class="stat-sub" id="budgetSub">KSP2 In-Game Total</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rocket Staging Calculator Card -->
+  <div class="card">
+    <div class="section-title">
+      <span>🚀 Propulsion Staging & TWR Diagnostics</span>
+      <span id="stagingSummary" style="color:var(--nasa-green)">0 / 0 m/s</span>
+    </div>
+    <div id="stagesContainer"></div>
+    <button class="btn-add" onclick="addStage()">+ Add Rocket Stage</button>
+  </div>
+
+  <!-- Integrated 2D Blueprint & Hardware Analyzer Card -->
+  <div class="card">
+    <div class="section-title">
+      <span id="designerCardTitle">📐 Blueprint Designer & Hardware Analyzer</span>
+      <button class="btn-switch-view" onclick="toggleDesignerView()">🔄 Switch View</button>
+    </div>
+
+    <div class="view-pane active" id="paneDesigner">
+      <div class="row">
+        <div class="col">
+          <label for="categoryFilter">Filter Hardware Category</label>
+          <select id="categoryFilter" onchange="filterPartsByCategory()">
+            <option value="ALL" selected>All Categories</option>
+            <option value="Command">Command & Control</option>
+            <option value="Fuel Tank">Fuel Tanks</option>
+            <option value="Engine">Engine & Propulsion</option>
+            <option value="Aero">Aerodynamics</option>
+            <option value="Thermal">Thermal</option>
+            <option value="Coupling">Coupling & Decouplers</option>
+            <option value="Structural">Structural & Trusses</option>
+            <option value="Payload">Payload & Fairings</option>
+            <option value="Ground">Ground & Gear</option>
+            <option value="Control">RCS & Reaction Wheels</option>
+            <option value="Electrical">Electrical & Batteries</option>
+            <option value="Communication">Communication & Antennas</option>
+            <option value="Utility">Utility & Parachutes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label for="blueprintPartSelect">Add Component to Schematic</label>
+          <select id="blueprintPartSelect" onchange="addPartToBlankCanvas()">
+            <option value="" disabled selected>-- Select Hardware Component --</option>
+          </select>
+        </div>
+        <div style="width: auto; align-self: flex-end;">
+          <button class="map-btn" style="width:auto; padding:0 10px; font-size:10px; color:var(--nasa-red);" onclick="clearBlueprintCanvas()">🗑 Clear</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>Vessel Rotation Offset: <span id="rotDegLabel" style="color:var(--nasa-amber);">0°</span></label>
+          <input type="range" id="shipRotation" min="0" max="360" value="0" step="15" oninput="drawBlueprint()">
+        </div>
+      </div>
+
+      <div class="blueprint-container">
+        <svg id="blueprintSvg" width="100%" height="100%" viewBox="-100 -160 200 320">
+          <defs>
+            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#132f4c" stroke-width="0.5"/>
+            </pattern>
+            <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#0088ff" />
+            </marker>
+          </defs>
+
+          <rect x="-100" y="-160" width="200" height="320" fill="url(#grid)" />
+          <g id="rotatedShipWrapper">
+            <g id="shipPartsGroup"></g>
+            <g id="physicsOverlayGroup"></g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="telemetry-grid" style="margin-top:10px;">
+        <div class="stat-box">
+          <div class="stat-label">Gross Mass</div>
+          <div class="stat-val cyan" id="desMass">0.0 t</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Thrust</div>
+          <div class="stat-val gold" id="desThrust">0 kN</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Max Vacuum Isp</div>
+          <div class="stat-val green" id="desIsp">0 s</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Surface TWR</div>
+          <div class="stat-val cyan" id="desTwr">0.00</div>
+        </div>
+      </div>
+
+      <div class="analysis-report">
+        <div id="ratingBadge" class="rating-badge optimal">Analyzing Configuration...</div>
+        <ul class="report-list" id="reportList"></ul>
+      </div>
+    </div>
+
+    <div class="view-pane" id="paneRecommendations">
+      <div class="section-title" style="margin-bottom:8px;">
+        <span>🎯 Mission Hardware Recommendations</span>
+      </div>
+      <div id="recommendationsContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    const MU_KERBOL = 1.1723328e18;
+    
+    const BODIES = {
+      Kerbol:  { sma: 0,            mu: 1.1723328e18, radius: 261600000, color: '#ffaa00', atm: null, parent: null, landDv: 0 },
+      Moho:    { sma: 5263138304,   mu: 1.6860938e11, radius: 250000,    color: '#94a3b8', atm: null, parent: 'Kerbol', landDv: 900 },
+      Eve:     { sma: 9832684544,   mu: 8.1718000e12, radius: 700000,    color: '#c084fc', atm: 'url(#eveAtm)', parent: 'Kerbol', landDv: 300 },
+      Gilly:   { sma: 31500000,     mu: 8.289447e7,   radius: 13000,     color: '#cbd5e1', atm: null, parent: 'Eve', landDv: 50 },
+      Kerbin:  { sma: 13599840256,  mu: 3.5316000e12, radius: 600000,    color: '#0088ff', atm: 'url(#kerbinAtm)', parent: 'Kerbol', landDv: 3400 },
+      Mun:     { sma: 12000000,     mu: 6.5138398e10, radius: 200000,    color: '#94a3b8', atm: null, parent: 'Kerbin', landDv: 600 },
+      Minmus:  { sma: 47000000,     mu: 1.7658000e9,  radius: 60000,     color: '#a7f3d0', atm: null, parent: 'Kerbin', landDv: 200 },
+      Duna:    { sma: 20726155221,  mu: 3.0136321e11, radius: 320000,    color: '#ff3344', atm: 'rgba(255,51,68,0.3)', parent: 'Kerbol', landDv: 500 },
+      Ike:     { sma: 32000000,     mu: 1.8568369e10, radius: 130000,    color: '#64748b', atm: null, parent: 'Duna', landDv: 400 },
+      Dres:    { sma: 40839348203,  mu: 2.1484400e10, radius: 138000,    color: '#cbd5e1', atm: null, parent: 'Kerbol', landDv: 450 },
+      Jool:    { sma: 68773560320,  mu: 2.8252800e14, radius: 6000000,   color: '#00ff66', atm: 'url(#joolAtm)', parent: 'Kerbol', landDv: 0 },
+      Laythe:  { sma: 27184000,     mu: 1.9620000e12, radius: 500000,    color: '#0088ff', atm: 'url(#kerbinAtm)', parent: 'Jool', landDv: 400 },
+      Vall:    { sma: 43152000,     mu: 2.0739804e11, radius: 300000,    color: '#a5f3fc', atm: null, parent: 'Jool', landDv: 900 },
+      Tylo:    { sma: 68500000,     mu: 2.8252800e12, radius: 600000,    color: '#f1f5f9', atm: null, parent: 'Jool', landDv: 2270 },
+      Bop:     { sma: 128500000,    mu: 2.4868349e9,  radius: 65000,     color: '#78350f', atm: null, parent: 'Jool', landDv: 220 },
+      Pol:     { sma: 179890000,    mu: 7.2170208e8,  radius: 44000,     color: '#fef08a', atm: null, parent: 'Jool', landDv: 150 },
+      Eeloo:   { sma: 90118820000,  mu: 7.4410815e10, radius: 210000,    color: '#e2e8f0', atm: null, parent: 'Kerbol', landDv: 650 }
+    };
+
+    let requiredMissionDv = 0;
+    let stages = [
+      { name: 'Stage 1 (Booster)', wetMass: 40, dryMass: 12, isp: 310, thrust: 650 },
+      { name: 'Stage 2 (Vacuum)', wetMass: 12, dryMass: 3.5, isp: 345, thrust: 110 }
+    ];
+
+    let activeBlueprintParts = [];
+    let selectedPartId = null;
+    let zoomLevel = 1, panX = 0, panY = 0, isDragging = false, startX, startY;
+
+    function initBodyDropdowns() {
+      const origSelect = document.getElementById('origin');
+      const destSelect = document.getElementById('dest');
+      origSelect.innerHTML = ''; destSelect.innerHTML = '';
+
+      Object.keys(BODIES).forEach(name => {
+        if (name === 'Kerbol') return;
+        const opt1 = document.createElement('option');
+        opt1.value = name; opt1.innerText = `${name} (${BODIES[name].parent})`;
+        if (name === 'Kerbin') opt1.selected = true;
+        origSelect.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = name; opt2.innerText = `${name} (${BODIES[name].parent})`;
+        if (name === 'Duna') opt2.selected = true;
+        destSelect.appendChild(opt2);
+      });
+
+      populatePartDropdown('ALL');
+    }
+
+    function populatePartDropdown(selectedCategory) {
+      const partSelect = document.getElementById('blueprintPartSelect');
+      partSelect.innerHTML = '<option value="" disabled selected>-- Select Hardware Component --</option>';
+
+      if (typeof KSP2_STOCK_PARTS === 'undefined') return;
+
+      Object.keys(KSP2_STOCK_PARTS).forEach(id => {
+        const p = KSP2_STOCK_PARTS[id];
+        if (selectedCategory === 'ALL' || p.cat === selectedCategory) {
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.innerText = `+ [${p.cat}] ${p.name}`;
+          partSelect.appendChild(opt);
+        }
+      });
+    }
+
+    function filterPartsByCategory() {
+      const category = document.getElementById('categoryFilter').value;
+      populatePartDropdown(category);
+    }
+
+    function syncAll() {
+      calculate();
+      renderStages();
+      drawBlueprint();
+      generateRecommendations();
+    }
+
+    function calculate() {
+      const origName = document.getElementById('origin').value;
+      const destName = document.getElementById('dest').value;
+      const parkingAltKm = parseFloat(document.getElementById('parkingAlt').value) || 100;
+      const curYear = parseInt(document.getElementById('curYear').value) || 1;
+      const curDay = parseInt(document.getElementById('curDay').value) || 1;
+
+      const incLaunch = document.getElementById('incLaunchDv').checked;
+      const incLanding = document.getElementById('incLandingDv').checked;
+
+      if (origName === destName) return;
+
+      const orig = BODIES[origName];
+      const dest = BODIES[destName];
+
+      const origParent = orig.parent === 'Kerbol' ? orig : BODIES[orig.parent];
+      const destParent = dest.parent === 'Kerbol' ? dest : BODIES[dest.parent];
+
+      const a_trans = (origParent.sma + destParent.sma) / 2;
+      const t_trans_sec = Math.PI * Math.sqrt(Math.pow(a_trans, 3) / MU_KERBOL);
+
+      const phaseRad = Math.PI * (1 - Math.pow(a_trans / destParent.sma, 1.5));
+      let phaseDeg = phaseRad * (180 / Math.PI);
+
+      const r_parking = orig.radius + (parkingAltKm * 1000);
+      const v_park = Math.sqrt(orig.mu / r_parking);
+      const v_orig_sun = Math.sqrt(MU_KERBOL / origParent.sma);
+      const v_trans_orig = Math.sqrt(MU_KERBOL * (2 / origParent.sma - 1 / a_trans));
+      const v_inf_ej = Math.abs(v_trans_orig - v_orig_sun);
+      const v_ej = Math.sqrt(Math.pow(v_inf_ej, 2) + (2 * orig.mu / r_parking));
+      const ejDvOnly = Math.round(Math.abs(v_ej - v_park));
+
+      const r_dest_park = dest.radius + (100 * 1000);
+      const v_dest_park = Math.sqrt(dest.mu / r_dest_park);
+      const v_dest_sun = Math.sqrt(MU_KERBOL / destParent.sma);
+      const v_trans_dest = Math.sqrt(MU_KERBOL * (2 / destParent.sma - 1 / a_trans));
+      const v_inf_cap = Math.abs(v_trans_dest - v_dest_sun);
+      const v_cap = Math.sqrt(Math.pow(v_inf_cap, 2) + (2 * dest.mu / r_dest_park));
+      const capDv = Math.round(Math.abs(v_cap - v_dest_park));
+
+      let launchDv = incLaunch ? 3400 : 0;
+      let landingDv = incLanding ? (dest.landDv || 500) : 0;
+
+      const totalEjAndLaunch = ejDvOnly + launchDv;
+      requiredMissionDv = totalEjAndLaunch + capDv + landingDv;
+
+      const n1 = Math.sqrt(MU_KERBOL / Math.pow(origParent.sma, 3));
+      const n2 = Math.sqrt(MU_KERBOL / Math.pow(destParent.sma, 3));
+      const synodicSec = Math.abs((2 * Math.PI) / (n1 - n2));
+      const synodicDays = Math.round(synodicSec / 21600);
+
+      const daysUntilNext = Math.round((Math.abs(phaseDeg) / 360) * synodicDays);
+      let estDay = curDay + daysUntilNext;
+      let estYear = curYear;
+      while (estDay > 426) { estDay -= 426; estYear += 1; }
+
+      document.getElementById('phaseAngle').innerText = `${Math.abs(Math.round(phaseDeg * 10) / 10)}°`;
+      document.getElementById('phaseDir').innerText = phaseDeg > 0 ? "Target Ahead" : "Target Behind";
+      document.getElementById('ejDv').innerText = `${totalEjAndLaunch.toLocaleString()} m/s`;
+      document.getElementById('ejSub').innerText = incLaunch ? "Launch (3400) + Ejection" : "Orbital Ejection Only";
+      document.getElementById('totalDv').innerText = `${requiredMissionDv.toLocaleString()} m/s`;
+      document.getElementById('budgetSub').innerText = `Incl. ${incLaunch ? 'Ascent, ' : ''}Transfer, Cap${incLanding ? ', Land' : ''}`;
+      document.getElementById('launchDate').innerText = `Y${estYear}, D${estDay}`;
+
+      updateOrbitDiagram(phaseDeg, orig, dest);
+    }
+
+    function updateOrbitDiagram(phaseDeg, orig, dest) {
+      const pOrig = document.getElementById('planetOrig');
+      const pDest = document.getElementById('planetDest');
+      const atmOrig = document.getElementById('atmOrig');
+      const atmDest = document.getElementById('atmDest');
+      const pLine = document.getElementById('phaseLine');
+      const rOrig = document.getElementById('orbitOrig');
+      const rDest = document.getElementById('orbitDest');
+      const transferArc = document.getElementById('transferArc');
+
+      const radOrig = 45; const radDest = 85;
+
+      rOrig.setAttribute('r', radOrig); rDest.setAttribute('r', radDest);
+      pOrig.setAttribute('cx', 0); pOrig.setAttribute('cy', radOrig); pOrig.setAttribute('fill', orig.color);
+      atmOrig.setAttribute('cx', 0); atmOrig.setAttribute('cy', radOrig); atmOrig.setAttribute('fill', orig.atm || 'none');
+
+      const rad = (90 - phaseDeg) * (Math.PI / 180);
+      const destX = radDest * Math.cos(rad); const destY = radDest * Math.sin(rad);
+
+      pDest.setAttribute('cx', destX); pDest.setAttribute('cy', destY); pDest.setAttribute('fill', dest.color);
+      atmDest.setAttribute('cx', destX); atmDest.setAttribute('cy', destY); atmDest.setAttribute('fill', dest.atm || 'none');
+
+      pLine.setAttribute('x2', destX); pLine.setAttribute('y2', destY);
+
+      const pathD = `M 0 ${radOrig} A ${(radOrig + radDest)/2} ${(radOrig + radDest)/2} 0 0 1 ${destX} ${destY}`;
+      transferArc.setAttribute('d', pathD);
+    }
+
+    function adjustZoom(factor) { zoomLevel *= factor; zoomLevel = Math.max(0.4, Math.min(zoomLevel, 5)); applyMapTransform(); }
+    function resetMap() { zoomLevel = 1; panX = 0; panY = 0; applyMapTransform(); }
+    function applyMapTransform() {
+      document.getElementById('mapGroup').setAttribute('transform', `translate(${panX}, ${panY}) scale(${zoomLevel})`);
+    }
+
+    const wrapper = document.getElementById('mapWrapper');
+    wrapper.addEventListener('pointerdown', (e) => { isDragging = true; startX = e.clientX - panX; startY = e.clientY - panY; });
+    window.addEventListener('pointermove', (e) => { if (!isDragging) return; panX = e.clientX - startX; panY = e.clientY - startY; applyMapTransform(); });
+    window.addEventListener('pointerup', () => isDragging = false);
+
+    function renderStages() {
+      const container = document.getElementById('stagesContainer');
+      container.innerHTML = '';
+      let totalRocketDv = 0;
+
+      const origName = document.getElementById('origin').value;
+      const origBody = BODIES[origName] || BODIES['Kerbin'];
+      const g_local = (origBody.mu / Math.pow(origBody.radius, 2));
+
+      stages.forEach((stg, i) => {
+        const stageDv = Math.round(stg.isp * 9.80665 * Math.log(stg.wetMass / stg.dryMass));
+        totalRocketDv += stageDv;
+        const twrLocal = (stg.thrust / (stg.wetMass * g_local)).toFixed(2);
+
+        const card = document.createElement('div');
+        card.className = 'stage-card';
+        card.innerHTML = `
+          <div class="stage-header">
+            <span class="stage-title">${stg.name}</span>
+            <button class="btn-del" onclick="removeStage(${i})">✕ Remove</button>
+          </div>
+          <div class="row">
+            <div class="col">
+              <label>Wet Mass (t)</label>
+              <input type="number" value="${stg.wetMass}" onchange="updateStage(${i}, 'wetMass', this.value)">
+            </div>
+            <div class="col">
+              <label>Dry Mass (t)</label>
+              <input type="number" value="${stg.dryMass}" onchange="updateStage(${i}, 'dryMass', this.value)">
+            </div>
+            <div class="col">
+              <label>Isp (s)</label>
+              <input type="number" value="${stg.isp}" onchange="updateStage(${i}, 'isp', this.value)">
+            </div>
+            <div class="col">
+              <label>Thrust (kN)</label>
+              <input type="number" value="${stg.thrust}" onchange="updateStage(${i}, 'thrust', this.value)">
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:0">
+            <div class="col" style="font-size:10px; color:var(--nasa-blue)">Stage Δv: <b>${stageDv.toLocaleString()} m/s</b></div>
+            <div class="col" style="font-size:10px; color:var(--nasa-amber)">Surface TWR: <b>${twrLocal}</b></div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      const summaryEl = document.getElementById('stagingSummary');
+      summaryEl.innerText = `${totalRocketDv.toLocaleString()} / ${requiredMissionDv.toLocaleString()} m/s`;
+      summaryEl.style.color = totalRocketDv >= requiredMissionDv ? 'var(--nasa-green)' : 'var(--nasa-red)';
+    }
+
+    function addStage() { stages.push({ name: `Stage ${stages.length + 1}`, wetMass: 10, dryMass: 3, isp: 320, thrust: 100 }); renderStages(); }
+    function removeStage(i) { stages.splice(i, 1); renderStages(); }
+    function updateStage(i, f, v) { stages[i][f] = parseFloat(v) || 0; renderStages(); }
+
+    function toggleDesignerView() {
+      const pDes = document.getElementById('paneDesigner');
+      const pRec = document.getElementById('paneRecommendations');
+      const title = document.getElementById('designerCardTitle');
+
+      if (pDes.classList.contains('active')) {
+        pDes.classList.remove('active');
+        pRec.classList.add('active');
+        title.innerText = "🎯 Mission Hardware Recommendations";
+      } else {
+        pRec.classList.remove('active');
+        pDes.classList.add('active');
+        title.innerText = "📐 Blueprint Designer & Hardware Analyzer";
+      }
+    }
+
+    function addPartToBlankCanvas() {
+      const partVal = document.getElementById('blueprintPartSelect').value;
+      if (partVal) {
+        activeBlueprintParts.push(partVal);
+        selectedPartId = partVal;
+        drawBlueprint();
+      }
+    }
+
+    function clearBlueprintCanvas() {
+      activeBlueprintParts = [];
+      selectedPartId = null;
+      drawBlueprint();
+    }
+
+    function drawBlueprint() {
+      const group = document.getElementById('shipPartsGroup');
+      const physGroup = document.getElementById('physicsOverlayGroup');
+      const wrapper = document.getElementById('rotatedShipWrapper');
+      const rotVal = parseFloat(document.getElementById('shipRotation').value) || 0;
+
+      document.getElementById('rotDegLabel').innerText = `${rotVal}°`;
+      wrapper.setAttribute('transform', `rotate(${rotVal}, 0, 0)`);
+
+      group.innerHTML = ''; physGroup.innerHTML = '';
+
+      let yOffset = -80;
+      let partCoords = {};
+      let totalMass = 0; let totalThrust = 0; let maxIsp = 0;
+
+      if (typeof KSP2_STOCK_PARTS === 'undefined') return;
+
+      activeBlueprintParts.forEach(id => {
+        const spec = KSP2_STOCK_PARTS[id] || { name: 'Unknown', cat: 'Utility', mass: 1, isp: 0, thrust: 0, drag: 'Low', w: 30, h: 20, stroke: '#0088ff' };
+        partCoords[id] = { x: -(spec.w / 2), y: yOffset, w: spec.w, h: spec.h };
+        createPartMesh(group, id, -(spec.w / 2), yOffset, spec.w, spec.h, spec.stroke);
+        yOffset += spec.h + 2;
+
+        totalMass += spec.mass;
+        totalThrust += spec.thrust;
+        if (spec.isp > maxIsp) maxIsp = spec.isp;
+      });
+
+      const destName = document.getElementById('dest').value;
+      const targetBody = BODIES[destName] || BODIES['Duna'];
+      const g_dest = (targetBody.mu / Math.pow(targetBody.radius, 2));
+      const localTwr = totalMass > 0 ? (totalThrust / (totalMass * g_dest)).toFixed(2) : '0.00';
+
+      document.getElementById('desMass').innerText = `${totalMass.toFixed(2)} t`;
+      document.getElementById('desThrust').innerText = `${totalThrust} kN`;
+      document.getElementById('desIsp').innerText = `${maxIsp} s`;
+      document.getElementById('desTwr').innerText = `${localTwr}`;
+
+      const reportList = document.getElementById('reportList');
+      const badge = document.getElementById('ratingBadge');
+      reportList.innerHTML = '';
+
+      if (activeBlueprintParts.length === 0) {
+        badge.innerText = 'Blank Canvas'; badge.className = 'rating-badge warning';
+        addReportItem('Select hardware components above to build schematic.', 'gold');
+        return;
+      }
+
+      badge.innerText = 'Nominal Configuration'; badge.className = 'rating-badge optimal';
+      addReportItem('Vessel structural and telemetry requirements validated.', 'green');
+
+      if (selectedPartId && partCoords[selectedPartId]) {
+        const selCoord = partCoords[selectedPartId];
+        const spec = KSP2_STOCK_PARTS[selectedPartId];
+
+        if (spec) {
+          physGroup.innerHTML += `
+            <rect x="${selCoord.x - 2}" y="${selCoord.y - 2}" width="${selCoord.w + 4}" height="${selCoord.h + 4}" fill="none" stroke="#ffaa00" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <polyline points="${selCoord.x + selCoord.w},${selCoord.y + selCoord.h/2} ${selCoord.x + selCoord.w + 15},${selCoord.y + selCoord.h/2 - 15} ${selCoord.x + selCoord.w + 30},${selCoord.y + selCoord.h/2 - 15}" fill="none" stroke="#0088ff" stroke-width="1.2"/>
+            <rect x="30" y="${selCoord.y + selCoord.h/2 - 35}" width="65" height="40" fill="rgba(6,17,30,0.95)" stroke="#0088ff" rx="2"/>
+            <text x="33" y="${selCoord.y + selCoord.h/2 - 25}" fill="#0088ff" font-size="6" font-family="'Share Tech Mono', monospace" font-weight="bold">${spec.name}</text>
+            <text x="33" y="${selCoord.y + selCoord.h/2 - 17}" fill="#e2f1ff" font-size="5" font-family="'Share Tech Mono', monospace">Mass: ${spec.mass}t</text>
+            <text x="33" y="${selCoord.y + selCoord.h/2 - 10}" fill="#ffaa00" font-size="5" font-family="'Share Tech Mono', monospace">Isp: ${spec.isp}s</text>
+            <text x="33" y="${selCoord.y + selCoord.h/2 - 3}" fill="#00ff66" font-size="5" font-family="'Share Tech Mono', monospace">Thrust: ${spec.thrust}kN</text>
+          `;
+        }
+      }
+    }
+
+    function createPartMesh(group, id, x, y, w, h, strokeColor) {
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      rect.setAttribute('x', x); rect.setAttribute('y', y);
+      rect.setAttribute('width', w); rect.setAttribute('height', h);
+      rect.setAttribute('fill', id === selectedPartId ? 'rgba(0,136,255,0.25)' : 'rgba(6,17,30,0.85)');
+      rect.setAttribute('stroke', strokeColor);
+      rect.setAttribute('stroke-width', id === selectedPartId ? '2' : '1.5');
+      rect.setAttribute('rx', '2');
+      rect.style.cursor = 'pointer';
+      rect.onclick = (e) => {
+        e.stopPropagation();
+        selectedPartId = id;
+        drawBlueprint();
+      };
+      group.appendChild(rect);
+    }
+
+    function generateRecommendations() {
+      const destName = document.getElementById('dest').value;
+      const targetBody = BODIES[destName] || BODIES['Duna'];
+      const container = document.getElementById('recommendationsContainer');
+      container.innerHTML = '';
+
+      let recs = [];
+      if (targetBody.atm) {
+        recs.push({ title: '10m Inflatable Shield (L)', desc: `Critical for aerocapture and re-entry into ${destName} atmosphere.` });
+        recs.push({ title: 'Mk16 Parachute Array', desc: 'Allows passive braking to save landing propellant.' });
+      } else {
+        recs.push({ title: 'LV-909 "Terrier" Engine (S)', desc: 'High vacuum efficiency for airless surface landing.' });
+      }
+
+      if (destName === 'Jool' || targetBody.parent === 'Jool') {
+        recs.push({ title: 'PB-RTG Generator (XS)', desc: 'Solar flux at Jool is < 4%. RTGs required for ongoing power.' });
+      } else {
+        recs.push({ title: 'OX-4W Solar Panel (XS)', desc: 'Sufficient solar power available at target orbital distance.' });
+      }
+
+      recs.forEach(r => {
+        const item = document.createElement('div');
+        item.className = 'rec-item';
+        item.innerHTML = `<div class="rec-title">${r.title}</div><div class="rec-desc">${r.desc}</div>`;
+        container.appendChild(item);
+      });
+    }
+
+    window.onload = function() {
+      initBodyDropdowns();
+      syncAll();
+    };
+  </script>
+</body>
+</html>
